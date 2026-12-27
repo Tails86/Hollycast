@@ -1,5 +1,6 @@
 /*
 	Copyright 2021 flyinghead
+	Portions Copyright 2026 The Hollycast Authors
 
 	This file is part of Flycast.
 
@@ -364,6 +365,7 @@ static void findDevices()
 			// Get the device interface instance id
 			std::string name;
 			std::string uniqueId;
+			std::string deviceInstanceId;
 			u32 size = 0;
 			GetRawInputDeviceInfo(device.hDevice, RIDI_DEVICENAME, nullptr, &size);
 			if (size > 0)
@@ -386,6 +388,10 @@ static void findDevices()
 							buf.resize(bufSize / sizeof(wchar_t));
 							if (CM_Get_Device_Interface_PropertyW(wname.get(), &DEVPKEY_Device_InstanceId, &propType, (PBYTE)buf.data(), &bufSize, 0) == CR_SUCCESS)
 							{
+								nowide::stackstring nwid;
+								if (nwid.convert(buf.data()))
+									deviceInstanceId = nwid.get();
+
 								// Locate the device using the device instance id
 								DEVINST devInst;
 								if (CM_Locate_DevNodeW(&devInst, &buf[0], CM_LOCATE_DEVNODE_NORMAL) == CR_SUCCESS)
@@ -408,7 +414,8 @@ static void findDevices()
 				    }
 					if (deviceId.substr(0, 8) == "\\\\?\\HID#")
 						deviceId = deviceId.substr(8);
-					uniqueId = (device.dwType == RIM_TYPEMOUSE ? "raw_mouse_" : "raw_keyboard_") + deviceId;
+					uniqueId = (device.dwType == RIM_TYPEMOUSE ? "raw_mouse_" : "raw_keyboard_")
+							+ (deviceInstanceId.empty() ? deviceId : deviceInstanceId);
 					if (name.empty())
 						name = device.dwType == RIM_TYPEMOUSE ? "Mouse" : "Keyboard";
 					size_t hash = deviceId.find('#');
